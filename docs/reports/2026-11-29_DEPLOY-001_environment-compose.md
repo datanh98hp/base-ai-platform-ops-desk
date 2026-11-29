@@ -9,7 +9,7 @@
 ## Delivered
 
 - Shared root Compose base with PostgreSQL, FastAPI, Next.js, health checks and private app/data networks.
-- Dev, staging and production overlays under `config/compose/`.
+- Dev, staging and production overlays under `deploy/`.
 - Separate Compose interpolation templates and application-only environment templates per environment.
 - Separate project/database/volume naming convention for dev, staging and production.
 - One-off migration service/profile that receives admin DB credentials; API receives only the runtime DB URL.
@@ -24,8 +24,8 @@
 | Compose base and three overlays authored | PASS — static review only | Files under root and `config/compose/` |
 | Separate env templates and credentials | PASS — static review only | `config/env/*.example`; real env files ignored |
 | Runtime/admin DB credentials separated in Compose | PASS — static review only | API service gets runtime URL; migration profile gets admin URL |
-| API/web health checks and private DB network | PASS — static review only | `docker-compose.yml` |
-| Horizontal scale configuration for API/web | PASS — static review only | `config/compose/production.yml` |
+| API/web health checks and private DB network | PASS — static review only | `deploy/docker-compose.yml` |
+| Horizontal scale configuration for API/web | PASS — static review only | `deploy/docker-compose.production.yml` |
 | Compose config validation | NOT RUN | Docker CLI/runtime unavailable in this execution |
 | Clean build/start for dev/staging/production | NOT RUN | Requires Docker host and environment secrets |
 | Alembic migration on clean PostgreSQL | NOT RUN | Requires Docker/PostgreSQL execution |

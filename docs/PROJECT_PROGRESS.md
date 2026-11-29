@@ -3,7 +3,7 @@
 > **Authoritative project status.** Every coding agent must read this file before selecting work and update it in the same PR that completes a feature. Detailed evidence is stored in `docs/reports/`.
 
 - Last updated: 2026-11-29
-- Deployment configuration: **PARTIAL — NOT VERIFIED** (see `docs/reports/2026-11-29_DEPLOY-001_environment-compose.md`)
+- Deployment configuration: **PARTIAL — NOT VERIFIED; Compose manifests organized under `deploy/`, non-Compose settings under `config/`** (see `docs/reports/2026-11-29_DEPLOY-001_environment-compose.md`)
 - Current phase: **S0 — Foundation verification**
 - Overall status: **IN PROGRESS**
 - Autonomous agent write actions: **DISABLED**
@@ -44,7 +44,7 @@ Finish validating the repository foundation before implementing S1 Security Cont
 3. Test transaction-local tenant context with connection pool reuse and rollback.
 4. Run Compose + Alembic from a clean local environment.
 5. Re-run CI on the current commit and inspect all jobs.
-6. Validate the new dev/staging/production Compose configurations and perform clean builds/startup on a Docker host.
+6. Validate `deploy/docker-compose.yml` with each environment override and perform clean builds/startup on a Docker host.
 
 ## 5. Next eligible task
 **S0-004 — Verify runtime database role and close S0 database security proof.**

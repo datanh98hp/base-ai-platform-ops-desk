@@ -11,7 +11,7 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql
-      - ./database/init:/docker-entrypoint-initdb.d:ro
+      - ../database/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
       interval: 5s
@@ -25,12 +25,12 @@ services:
   api:
     image: ${BACKEND_IMAGE:-ai-ops-desk-api:local}
     build:
-      context: ./backend
+      context: ../backend
       dockerfile: Dockerfile
       target: ${BACKEND_BUILD_TARGET:-production}
     restart: unless-stopped
     env_file:
-      - ./config/env/app.${DEPLOY_ENV:-dev}.env
+      - ../config/env/app.${DEPLOY_ENV:-dev}.env
     environment:
       DATABASE_URL: postgresql+psycopg://ops_runtime:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB:-opsdesk}
     depends_on:
@@ -50,12 +50,12 @@ services:
   migrate:
     image: ${BACKEND_IMAGE:-ai-ops-desk-api:local}
     build:
-      context: ./backend
+      context: ../backend
       dockerfile: Dockerfile
       target: ${BACKEND_BUILD_TARGET:-production}
     profiles: ["migration"]
     env_file:
-      - ./config/env/app.${DEPLOY_ENV:-dev}.env
+      - ../config/env/app.${DEPLOY_ENV:-dev}.env
     environment:
       MIGRATION_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ops_admin}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-opsdesk}
     depends_on:
@@ -67,7 +67,7 @@ services:
   web:
     image: ${FRONTEND_IMAGE:-ai-ops-desk-web:local}
     build:
-      context: ./frontend
+      context: ../frontend
       dockerfile: Dockerfile
       target: ${FRONTEND_BUILD_TARGET:-production}
       args:

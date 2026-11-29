@@ -1,19 +1,25 @@
 # Environment deployment guide
 
-The shared Compose base is `docker-compose.yml`; environment overlays and infrastructure settings live under `config/`. See `config/README.md` for exact commands and file templates.
+All Compose manifests are stored in `deploy/`:
+- `deploy/docker-compose.yml`: shared base services.
+- `deploy/docker-compose.dev.yml`: development override.
+- `deploy/docker-compose.staging.yml`: staging override.
+- `deploy/docker-compose.production.yml`: production override.
 
-| Environment | Overlay | Database isolation | Exposure |
+The `config/` directory contains non-Compose configuration only: environment templates under `config/env/` and Nginx configuration under `config/nginx/`. See [deploy/README.md](../deploy/README.md) for exact commands.
+
+| Environment | Compose manifest | Database isolation | Exposure |
 |---|---|---|---|
-| Development | `config/compose/dev.yml` | Dedicated project, volume, DB and credentials | Loopback ports for local development |
-| Staging | `config/compose/staging.yml` | Dedicated project, volume, DB and credentials | Nginx staging port |
-| Production | `config/compose/production.yml` | Dedicated project, volume, DB and credentials | Edge proxy only; API/database private |
+| Development | `deploy/docker-compose.yml` + `deploy/docker-compose.dev.yml` | Dedicated project, volume, DB and credentials | Loopback ports for local development |
+| Staging | `deploy/docker-compose.yml` + `deploy/docker-compose.staging.yml` | Dedicated project, volume, DB and credentials | Nginx staging port |
+| Production | `deploy/docker-compose.yml` + `deploy/docker-compose.production.yml` | Dedicated project, volume, DB and credentials | Edge proxy only; API/database private |
 
 ## Architecture
 
 - Backend and frontend use multi-stage images: hot-reload development targets and minimal non-root production targets.
-- The API and web tiers are stateless candidates for horizontal scaling using `--scale api=N` and `--scale web=N`.
-- Nginx routes `/api/*` to FastAPI and other paths to Next.js. Docker embedded DNS refreshes service addresses.
-- Migration/admin DB credentials are isolated to a one-off Compose profile service; the API gets only the runtime DB URL.
+- API and web tiers are stateless candidates for horizontal scaling using `--scale api=N` and `--scale web=N`.
+- Nginx routes `/api/*` to FastAPI and other paths to Next.js.
+- Migration/admin DB credentials are isolated to a one-off Compose profile service; API receives only the runtime DB URL.
 - PostgreSQL is not horizontally scalable by increasing Compose replicas. Prefer managed PostgreSQL for production.
 
 A single Compose host and proxy are not highly available. For multi-host HA, place multiple app/edge instances behind an external load balancer or use an orchestrator with health-aware rolling updates. Production requires TLS termination, monitoring, backup/PITR, tested restore and rollback.
