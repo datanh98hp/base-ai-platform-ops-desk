@@ -1,206 +1,189 @@
 # Deployment guide
 
-This directory contains the Docker Compose deployment definitions. Run all commands from the repository root.
+Run all commands from the repository root. Each environment uses exactly ONE environment file:
 
-## 1. File responsibilities
+- `config/env/.env.dev`
+- `config/env/.env.staging`
+- `config/env/.env.production`
+
+The matching `.example` file is a template, not a second runtime file. The same file is read by Docker Compose for interpolation. Compose then passes only the required variables to each container using explicit `environment:` mappings. We deliberately do not mount the entire env file into every container: database admin credentials must never be exposed to the frontend.
+
+## Compose files
 
 | File | Purpose |
 |---|---|
-| `docker-compose.yml` | Shared services: PostgreSQL, FastAPI, Next.js, migration job, networks, volumes and health checks |
-| `docker-compose.dev.yml` | Development override: hot reload, source bind mounts and localhost-only ports |
-| `docker-compose.staging.yml` | Staging override: production-like app settings and Nginx ingress |
-| `docker-compose.production.yml` | Production resource limits, replica defaults and Nginx ingress |
+| `docker-compose.yml` | Shared PostgreSQL, API, migration job, frontend, networks, volumes and health checks |
+| `docker-compose.dev.yml` | Hot reload, source mounts and localhost-only development ports |
+| `docker-compose.staging.yml` | Staging ingress and production-like app settings |
+| `docker-compose.production.yml` | Resource limits, replica settings and production ingress |
 
-Only non-Compose configuration belongs in `config/`:
-- `config/env/`: environment templates and private local environment files.
-- `config/nginx/default.conf`: Nginx routing configuration.
+Only non-Compose settings belong in `config/`: environment files under `config/env/` and Nginx configuration under `config/nginx/`.
 
-Compose files are layered: always pass the shared base first, then exactly one environment override.
+## 1. Create the one environment file
 
-## 2. Environment variables
+Development:
+```sh
+cp config/env/.env.dev.example config/env/.env.dev
+```
 
-There are two separate env files per environment.
+Staging:
+```sh
+cp config/env/.env.staging.example config/env/.env.staging
+```
 
-### Compose/deployment variables: `config/env/.env.<environment>`
+Production:
+```sh
+cp config/env/.env.production.example config/env/.env.production
+```
 
-These values are read by the Compose CLI to interpolate `${...}` expressions in YAML. They configure the project name, database bootstrap, image tags and published ports.
+Edit only that one copied file for the selected environment. Replace every placeholder and generate unique secrets. Never commit the real `.env.dev`, `.env.staging` or `.env.production` files.
 
-| Variable | Required | Meaning | Example / guidance |
-|---|---:|---|---|
-| `COMPOSE_PROJECT_NAME` | Recommended | Namespaces containers, networks and named volumes | Unique value: `opsdesk-dev`, `opsdesk-staging`, `opsdesk-production` |
-| `DEPLOY_ENV` | Yes | Selects the matching API env file | `dev`, `staging`, `production` |
-| `POSTGRES_DB` | Yes | Database created by PostgreSQL image | Use a different DB name per environment |
-| `POSTGRES_USER` | Yes | Bootstrap/admin DB user | Not the API runtime user |
-| `POSTGRES_PASSWORD` | Yes | Bootstrap/admin DB password; used by the migration job | Unique random secret per environment |
-| `APP_DB_PASSWORD` | Yes | Password for the `ops_runtime` DB role provisioned by the DB init script | Unique random secret; use URL-safe hex characters |
-| `API_PORT` | Dev only | Host loopback port mapped to API port 8000 | Default `8000` |
-| `WEB_PORT` | Dev only | Host loopback port mapped to web port 3000 | Default `3000` |
-| `DB_PORT` | Dev only | Host loopback port mapped to PostgreSQL 5432 | Default `5432`; never expose publicly |
-| `BACKEND_IMAGE` | Staging/production | Published backend image reference | Use immutable version or digest, not `:latest` |
-| `FRONTEND_IMAGE` | Staging/production | Published frontend image reference | Use immutable version or digest, not `:latest` |
-| `STAGING_HTTP_PORT` | Staging | Host port for staging Nginx | Default `8081` |
-| `API_REPLICAS` | Production | Desired API replica count in Compose deploy configuration | Default `2` |
-| `WEB_REPLICAS` | Production | Desired web replica count in Compose deploy configuration | Default `2` |
-| `PRODUCTION_HTTP_PORT` | Production | Host port for production Nginx | Default `80`; prefer TLS termination at trusted edge |
-
-### Application variables: `config/env/app.<environment>.env`
-
-These are passed to the FastAPI application container via Compose `env_file`. They are not used for Compose interpolation.
-
-| Variable | Required | Default / allowed values | Meaning |
-|---|---:|---|---|
-| `APP_ENV` | Yes | `development`, `staging`, `production` | Application environment label |
-| `JWT_SECRET` | Yes | At least 32 characters | HMAC signing/verification secret; unique per environment |
-| `JWT_ISSUER` | No | `ai-ops-desk` | Expected JWT issuer |
-| `JWT_AUDIENCE` | No | `ai-ops-desk-api` | Expected JWT audience |
-| `JWT_ALGORITHM` | No | `HS256` | JWT algorithm; must match the token issuer |
-| `ENABLE_AI_FEATURES` | No | `false` | Feature flag; keep disabled until AI controls are accepted |
-| `ENABLE_AGENT_WRITE_ACTIONS` | No | `false` | Agent write permission; keep disabled |
-| `LOG_LEVEL` | No | `DEBUG` for dev, `INFO` otherwise | Application log verbosity |
-
-The variables above are based on the current backend Settings model and Compose manifests. Do not add arbitrary settings here unless the application actually reads them.
-
-### Generate secrets
-
-On Linux/macOS with OpenSSL:
-
+Generate a 32-byte random hex secret:
 ```sh
 openssl rand -hex 32
 ```
 
-Generate separate values for each of `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` and `JWT_SECRET`, and for each environment. Hex output avoids special characters that would otherwise need URL encoding in the current database URL construction. Never reuse a production secret in staging or development.
+Generate separate values for `POSTGRES_PASSWORD`, `APP_DB_PASSWORD` and `JWT_SECRET`; never reuse secrets between environments. Hex values are URL-safe for the current PostgreSQL URL construction.
 
-## 3. First-time setup — development
+## 2. Environment variable reference
 
-```sh
-cp config/env/.env.dev.example config/env/.env.dev
-cp config/env/app.dev.example config/env/app.dev.env
-```
+All values are stored together in the single environment file.
 
-Edit both files and replace every placeholder. Then validate the merged configuration:
+### Compose, database and deployment
+
+| Variable | Required | Purpose |
+|---|---:|---|
+| `COMPOSE_PROJECT_NAME` | Recommended | Unique namespace for containers, networks and volumes |
+| `DEPLOY_ENV` | Yes | Environment selector: `dev`, `staging`, `production` |
+| `POSTGRES_DB` | Yes | Database name |
+| `POSTGRES_USER` | Yes | PostgreSQL bootstrap/admin account; not used by API runtime |
+| `POSTGRES_PASSWORD` | Yes | Admin password, used by DB bootstrap and migration job |
+| `APP_DB_PASSWORD` | Yes | Password for the least-privilege `ops_runtime` DB role |
+| `BACKEND_IMAGE` | Staging/production | Backend image published by CI; use immutable version/digest |
+| `FRONTEND_IMAGE` | Staging/production | Frontend image published by CI; use immutable version/digest |
+| `API_PORT` | Dev | Host loopback API port, default 8000 |
+| `WEB_PORT` | Dev | Host loopback frontend port, default 3000 |
+| `DB_PORT` | Dev | Host loopback PostgreSQL port, default 5432 |
+| `STAGING_HTTP_PORT` | Staging | Nginx host port, default 8081 |
+| `API_REPLICAS` | Production | API replica target, default 2 |
+| `WEB_REPLICAS` | Production | Frontend replica target, default 2 |
+| `PRODUCTION_HTTP_PORT` | Production | Nginx host port, default 80 |
+
+### Backend application settings
+
+These are declared in `backend/app/core/config.py` and mapped explicitly to API and migration containers.
+
+| Variable | Required | Default / purpose |
+|---|---:|---|
+| `APP_ENV` | No | Environment label; development/staging/production |
+| `JWT_SECRET` | Yes | At least 32 characters; unique per environment |
+| `JWT_ISSUER` | No | `ai-ops-desk` |
+| `JWT_AUDIENCE` | No | `ai-ops-desk-api` |
+| `JWT_ALGORITHM` | No | `HS256`; must match token issuer |
+| `ENABLE_AI_FEATURES` | No | `false` until AI security controls are accepted |
+| `ENABLE_AGENT_WRITE_ACTIONS` | No | Keep `false`; autonomous writes remain disabled |
+| `LOG_LEVEL` | No | `DEBUG` for dev, `INFO` for staging/production |
+
+### Frontend settings
+
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | Browser-visible API base URL; normally `/api` |
+
+Anything prefixed with `NEXT_PUBLIC_` is public and may be embedded into the browser bundle. Never put credentials, tokens or private endpoints containing secrets in such variables. This variable is supplied as a Docker build argument because Next.js public variables are compiled into the frontend build.
+
+The Compose file intentionally maps variables per service:
+- PostgreSQL receives its bootstrap credentials.
+- FastAPI receives application settings and only the `ops_runtime` database URL.
+- The one-off migration job receives application settings and the admin migration URL.
+- Frontend receives only `NODE_ENV`, `NEXT_PUBLIC_API_BASE_URL` and web runtime settings; it never receives database credentials or JWT secret.
+
+## 3. Development
 
 ```sh
 docker compose --env-file config/env/.env.dev \
   -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml \
-  -p opsdesk-dev config
-```
-
-Build and start:
-
-```sh
-docker compose --env-file config/env/.env.dev \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml \
-  -p opsdesk-dev up --build -d
-```
-
-Apply database migrations as a one-off task:
-
-```sh
-docker compose --env-file config/env/.env.dev \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml \
-  -p opsdesk-dev --profile migration run --rm migrate
-```
-
-Check services and logs:
-
-```sh
-docker compose --env-file config/env/.env.dev \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml \
-  -p opsdesk-dev ps
+  config
 
 docker compose --env-file config/env/.env.dev \
   -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml \
-  -p opsdesk-dev logs -f api web db
+  up --build -d
+
+docker compose --env-file config/env/.env.dev \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml \
+  --profile migration run --rm migrate
 ```
 
-Open the web app at http://localhost:3000, API at http://localhost:8000 and readiness at http://localhost:8000/health/ready.
+Open frontend at http://localhost:3000, API at http://localhost:8000 and readiness at http://localhost:8000/health/ready.
 
-## 4. Staging deployment
+## 4. Staging
 
-1. Copy `.env.staging.example` to `.env.staging` and `app.staging.example` to `app.staging.env`.
-2. Set unique staging DB and JWT secrets.
-3. Set `BACKEND_IMAGE` and `FRONTEND_IMAGE` to images published by CI. Use a versioned tag or digest.
-4. Ensure staging uses a separate host/database/volume from production and sanitized test data.
+Set unique staging secrets and immutable image references in `config/env/.env.staging`.
 
 ```sh
 docker compose --env-file config/env/.env.staging \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml \
-  -p opsdesk-staging config
+  -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml config
+
+docker compose --env-file config/env/.env.staging \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml pull
+
+docker compose --env-file config/env/.env.staging \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml up -d
 
 docker compose --env-file config/env/.env.staging \
   -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml \
-  -p opsdesk-staging pull
-
-docker compose --env-file config/env/.env.staging \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml \
-  -p opsdesk-staging up -d
-
-docker compose --env-file config/env/.env.staging \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml \
-  -p opsdesk-staging --profile migration run --rm migrate
+  --profile migration run --rm migrate
 ```
 
-Staging ingress listens on `STAGING_HTTP_PORT` (default 8081). Only expose it through an approved firewall/reverse-proxy path.
+Use sanitized/non-production data. Staging ingress listens on `STAGING_HTTP_PORT` (default 8081).
 
-## 5. Production deployment
+## 5. Production
 
-Before first deployment:
-- Provision a production secret store and inject `config/env/.env.production` and `config/env/app.production.env` at deploy time.
-- Publish and pin immutable backend/frontend images.
-- Prefer managed PostgreSQL with private networking, TLS, automated backups, point-in-time recovery and tested restores.
-- Configure TLS at a trusted external load balancer/ingress. The bundled Nginx config listens on HTTP.
-- Verify monitoring, alerting, backup restoration and rollback procedures.
+Inject `config/env/.env.production` securely from a secret manager or protected deployment variables. Publish immutable images in CI; do not use `:latest`. Prefer managed PostgreSQL with private networking, TLS, automated backups, point-in-time recovery and tested restores.
 
 ```sh
 docker compose --env-file config/env/.env.production \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.production.yml \
-  -p opsdesk-production config
+  -f deploy/docker-compose.yml -f deploy/docker-compose.production.yml config
+
+docker compose --env-file config/env/.env.production \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.production.yml pull
+
+docker compose --env-file config/env/.env.production \
+  -f deploy/docker-compose.yml -f deploy/docker-compose.production.yml up -d --no-build
 
 docker compose --env-file config/env/.env.production \
   -f deploy/docker-compose.yml -f deploy/docker-compose.production.yml \
-  -p opsdesk-production pull
-
-docker compose --env-file config/env/.env.production \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.production.yml \
-  -p opsdesk-production up -d --no-build
-
-docker compose --env-file config/env/.env.production \
-  -f deploy/docker-compose.yml -f deploy/docker-compose.production.yml \
-  -p opsdesk-production --profile migration run --rm migrate
+  --profile migration run --rm migrate
 ```
 
-Scale stateless services when capacity requires it:
-
+Scale stateless tiers when required:
 ```sh
 docker compose --env-file config/env/.env.production \
   -f deploy/docker-compose.yml -f deploy/docker-compose.production.yml \
-  -p opsdesk-production up -d --scale api=3 --scale web=2
+  up -d --scale api=3 --scale web=2
 ```
 
-Compose `deploy.replicas` is not a multi-host orchestrator guarantee in every Compose implementation; verify the behavior of the installed Docker Compose version. A single Compose host and Nginx instance are not highly available. For multi-host HA, use an external load balancer and an orchestrator such as Docker Swarm or Kubernetes. Do not scale PostgreSQL by setting replicas.
+A single Compose host and Nginx instance are not highly available. Multi-host production needs an external load balancer and an orchestrator. Do not scale PostgreSQL using Compose replicas.
 
 ## 6. Operations
 
+Use the same `--env-file` and manifest pair for every operation:
+
 ```sh
-# Stop containers but preserve volumes/data
-docker compose --env-file config/env/.env.dev -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml -p opsdesk-dev down
-
-# Follow logs
-docker compose --env-file config/env/.env.dev -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml -p opsdesk-dev logs -f
-
-# List services
-docker compose --env-file config/env/.env.dev -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml -p opsdesk-dev ps
+docker compose --env-file config/env/.env.dev -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml ps
+docker compose --env-file config/env/.env.dev -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml logs -f api web db
+docker compose --env-file config/env/.env.dev -f deploy/docker-compose.yml -f deploy/docker-compose.dev.yml down
 ```
 
-Do not use `down -v` on staging/production: it deletes named volumes and can destroy database data.
+`down` preserves named volumes. Never use `down -v` on staging/production unless approved data destruction is intended.
 
-## 7. Security and release checklist
+## 7. Release and security checklist
 
-- Real `.env.*` and `app.*.env` files must never be committed. Store secrets in a secret manager or protected deployment variables.
-- Use distinct project names, database names, credentials and volumes for all environments.
-- Only development publishes PostgreSQL/API/web to loopback. Staging/production expose the proxy only.
-- The API receives only the `ops_runtime` DB URL; admin credentials are isolated to the migration service.
-- Verify the runtime DB role is non-owner, non-superuser and NOBYPASSRLS; run RLS negative tests and pooled tenant-context isolation tests.
-- Validate Compose rendering, clean builds/startup, Alembic migration, API readiness, frontend routing, backup restore and rollback.
-- Keep `ENABLE_AGENT_WRITE_ACTIONS=false` until security, execution and quality gates have been separately accepted.
-- This guide documents configuration; it does not certify production readiness.
+- Exactly one real env file per environment; never commit it.
+- Use unique project names, DB names, volumes and credentials.
+- Keep production API and DB ports private; expose only approved ingress.
+- Confirm frontend receives no database/JWT secrets.
+- Verify runtime DB role is non-owner, non-superuser and NOBYPASSRLS; run RLS negative tests and pooled tenant-context isolation tests.
+- Validate Compose rendering, clean builds/startup, Alembic migrations, routing, backup restore and rollback.
+- Keep `ENABLE_AGENT_WRITE_ACTIONS=false` until the security, execution and quality gates are accepted.
+- This guide describes configuration; it does not certify production readiness.

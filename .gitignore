@@ -4,7 +4,6 @@
 !config/env/*.example
 config/env/.env.*
 !config/env/.env.*.example
-config/env/app.*.env
 config/secrets/*
 !config/secrets/.gitkeep
 .venv/
