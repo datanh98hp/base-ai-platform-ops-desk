@@ -3,7 +3,7 @@
 > **Authoritative project status.** Every coding agent must read this file before selecting work and update it in the same PR that completes a feature. Detailed evidence is stored in `docs/reports/`.
 
 - Last updated: 2026-11-29
-- Deployment configuration: **PARTIAL — NOT VERIFIED; Compose manifests organized under `deploy/`, non-Compose settings under `config/`** (see `docs/reports/2026-11-29_DEPLOY-001_environment-compose.md`)
+- Deployment configuration: **PARTIAL — NOT VERIFIED; Compose manifests under `deploy/`; one env file per environment** (see `docs/reports/2026-11-29_DEPLOY-001_environment-compose.md` and `docs/reports/2026-11-29_ENV-002_single-env-per-environment.md`)
 - Current phase: **S0 — Foundation verification**
 - Overall status: **IN PROGRESS**
 - Autonomous agent write actions: **DISABLED**
@@ -31,7 +31,7 @@ Finish validating the repository foundation before implementing S1 Security Cont
 | Task ID | Work item | Status | Required evidence |
 |---|---|---|---|
 | S0-001 | Repository skeleton, API and frontend scaffold | IMPLEMENTED — REVIEW | Source files and PR #1 |
-| S0-002 | Local Docker Compose fresh start | PARTIAL — NOT VERIFIED | Environment-separated Compose base/overlays added; clean Docker startup still NOT RUN. See `docs/reports/2026-11-29_DEPLOY-001_environment-compose.md` |
+| S0-002 | Local Docker Compose fresh start | PARTIAL — NOT VERIFIED | Environment-separated Compose base/overlays and one-env-file-per-environment implemented; clean Docker startup still NOT RUN. See `docs/reports/2026-11-29_DEPLOY-001_environment-compose.md` and `docs/reports/2026-11-29_ENV-002_single-env-per-environment.md` |
 | S0-003 | Alembic migration on clean PostgreSQL 18 | NOT VERIFIED | Migration output and schema inspection |
 | S0-004 | Runtime DB role privilege verification | NOT VERIFIED | SQL evidence: not superuser, not owner, no BYPASSRLS |
 | S0-005 | PostgreSQL RLS negative tests | NOT IMPLEMENTED | Tenant A cannot read/write Tenant B under ops_runtime |
