@@ -6,9 +6,9 @@ Founder-led, security-first AI platform for SME operations.
 Build shared Core Platform capabilities first, then package workflows for AI Office Automation, Knowledge Management, Customer Service, Workflow, CRM and Document Processing. Start with a modular monolith; extract services only when scale or isolation requirements justify it.
 
 ## Architecture
-- Frontend: Next.js + TypeScript
-- Backend: Python + FastAPI
-- Database: PostgreSQL 16 + Alembic
+- Frontend: Next.js 16 + React 19 + TypeScript
+- Backend: Python 3.14 + FastAPI
+- Database: PostgreSQL 18 + Alembic
 - Runtime DB role: ops_runtime (non-owner; RLS-enforced)
 - Migration DB role: ops_admin (migration only)
 - Local runtime: Docker Compose
@@ -53,7 +53,7 @@ AI Harness delivery order is fixed:
 1. Security Control.
 2. Execution Control.
 3. Quality Control.
-Only after all three release gates pass may individual autonomous write tools be considered. The global flag ENABLE_AGENT_WRITE_ACTIONS remains false. Models cannot access SQL, shell, filesystem or unrestricted HTTP directly.
+Only after all three release gates pass may individual autonomous write tools be considered. The global ENABLE_AGENT_WRITE_ACTIONS flag remains false. Models cannot access SQL, shell, filesystem or unrestricted HTTP directly.
 
 ## Important limitations
 This is a starter codebase, not a production-ready system. The code has not yet been verified by running Docker, Alembic against PostgreSQL, pytest, npm lint or npm build. Run the acceptance checklist before any production or customer-data use.
