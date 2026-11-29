@@ -1,0 +1,1 @@
+"""Audit domain. Append-only persistence and query services are planned."""

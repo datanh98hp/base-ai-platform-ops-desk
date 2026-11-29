@@ -1,0 +1,1 @@
+"""Knowledge domain. ACL-aware retrieval and RAG pipeline are planned."""
