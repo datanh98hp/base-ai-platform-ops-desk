@@ -1,0 +1,7 @@
+# Windsurf Rules
+
+Read root AGENTS.md first. It is the universal, authoritative contract for this repository. Read docs/PROJECT_PROGRESS.md and follow the current phase and next eligible task.
+
+Do not jump phase gates. Preserve modular monolith, deny-by-default authorization, verified tenant membership, PostgreSQL RLS, least privilege and auditability. Keep autonomous write actions disabled.
+
+For every feature: define scope and acceptance criteria, inspect before editing, add tests, update API/migrations/config/docs, run and report exact checks, create a dated feature report in docs/reports/ and update docs/PROJECT_PROGRESS.md in the same change. Never claim unrun checks passed.

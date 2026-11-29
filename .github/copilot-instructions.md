@@ -1,2 +1,5 @@
-# Copilot Instructions
-Follow the repository root AGENTS.md as the source of truth. Read the technical specification and AI coding agent guide before coding. Preserve tenant isolation, least privilege, deny-by-default policy, approval gates and auditability. Never activate autonomous write actions. Do not add secrets or real customer data. Tests and documentation are part of every change.
+# GitHub Copilot Instructions
+
+Read root `AGENTS.md` before every task. It is the canonical source of truth. Then read `docs/PROJECT_PROGRESS.md` to identify the current phase, blockers and next eligible task.
+
+Follow the phase gates and engineering/security requirements in AGENTS.md. Do not implement work from a later phase while an earlier phase has blocking acceptance criteria. For every completed feature, add a dated report under `docs/reports/` using `docs/FEATURE_COMPLETION_REPORT_TEMPLATE.md`, update `docs/PROJECT_PROGRESS.md` in the same PR, and report exact test commands and results. Never claim unrun checks passed. Keep autonomous write actions disabled.

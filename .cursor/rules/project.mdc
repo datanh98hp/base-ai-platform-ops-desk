@@ -1,9 +1,9 @@
 ---
-description: AI Ops Desk architecture and security guardrails
+description: Universal AI Ops Desk coding rules; follow root AGENTS.md.
 alwaysApply: true
 ---
-Read AGENTS.md and docs/AI_CODING_AGENT_GUIDE.md before implementation.
-Maintain modular monolith boundaries, deny-by-default authorization, verified tenant context, PostgreSQL RLS, auditability and least privilege.
-Do not enable autonomous agent write actions. Do not let agents call DB, shell, filesystem or unrestricted HTTP directly.
-Any side effect needs a policy decision, risk classification, idempotency and human approval where required.
-Update tests, OpenAPI, migrations and docs together. Never claim a test was run unless it was.
+Before any task, read root AGENTS.md. Then read docs/PROJECT_PROGRESS.md, docs/TECHNICAL_SPECIFICATION.md, docs/AI_CODING_AGENT_GUIDE.md and the relevant backlog/ADR.
+
+Work only on the next eligible task in the active phase. Do not skip S0→S1→S2→S3 gates. Preserve modular monolith, deny-by-default authorization, verified tenant context, PostgreSQL RLS, least privilege and auditability. Never enable autonomous write actions or expose direct SQL, shell, filesystem or unrestricted HTTP to an LLM.
+
+For every feature, define scope and acceptance criteria; inspect existing implementation; add tests; update OpenAPI, migrations, configuration and docs as applicable; run checks and record exact results; create a dated completion report in docs/reports/; update docs/PROJECT_PROGRESS.md in the same PR. Mark unrun checks NOT RUN. Never claim completion without evidence.

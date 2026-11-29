@@ -93,3 +93,7 @@ A sprint is a planning unit, not a calendar promise. Do not start autonomous wri
 
 ## Release decision
 A release owner records gate evidence, unresolved risks, rollback steps, migration plan and customer impact. A feature flag is not a substitute for policy or approval. No gate may be waived solely to meet a delivery date.
+
+
+## Mandatory feature closeout protocol
+Every feature task must be closed with an immutable report in `docs/reports/` using `docs/FEATURE_COMPLETION_REPORT_TEMPLATE.md` and an update to `docs/PROJECT_PROGRESS.md` in the same PR. The report must include PASS/FAIL/NOT RUN evidence for acceptance criteria, exact test commands/results, security/privacy review, migrations/configuration, rollback, residual risks and the next eligible task. No phase is complete until its acceptance gate is reviewed and approved.
