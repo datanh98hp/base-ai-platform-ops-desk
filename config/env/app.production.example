@@ -1,0 +1,8 @@
+APP_ENV=production
+JWT_SECRET=inject-a-unique-secret-of-at-least-32-characters
+JWT_ISSUER=ai-ops-desk
+JWT_AUDIENCE=ai-ops-desk-api
+JWT_ALGORITHM=HS256
+ENABLE_AI_FEATURES=false
+ENABLE_AGENT_WRITE_ACTIONS=false
+LOG_LEVEL=INFO
