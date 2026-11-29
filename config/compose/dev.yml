@@ -1,0 +1,28 @@
+services:
+  api:
+    build:
+      target: development
+    environment:
+      APP_ENV: development
+      DEBUG: "true"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/alembic:/app/alembic
+  web:
+    build:
+      target: development
+    environment:
+      NODE_ENV: development
+    command: ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+  db:
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
