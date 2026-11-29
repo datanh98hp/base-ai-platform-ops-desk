@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: AI Business Platform — Ops Desk API
+  version: 0.1.0
+  description: Foundation API. Only endpoints marked scaffolded are currently implemented.
+servers:
+  - url: http://localhost:8000
+paths:
+  /health/live:
+    get:
+      tags: [health]
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ok }
+  /health/ready:
+    get:
+      tags: [health]
+      summary: Readiness probe
+      responses:
+        "200": { description: Database accepts a basic query }
+        "500": { description: Database is unavailable }
+  /v1/me:
+    get:
+      tags: [identity]
+      summary: Return verified subject and active tenant membership
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: X-Tenant-ID
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Authenticated principal and resolved membership
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Principal"
+        "400": { description: Missing or malformed tenant selector }
+        "401": { description: Missing or invalid access token }
+        "403": { description: No active membership in selected tenant }
+  /v1/tenant/health:
+    get:
+      tags: [tenant]
+      summary: Tenant-scoped database check
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: header
+          name: X-Tenant-ID
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Tenant membership and scoped query passed }
+        "401": { description: Missing or invalid access token }
+        "403": { description: No active membership }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Principal:
+      type: object
+      required: [user_id, tenant_id, role]
+      properties:
+        user_id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        role: { type: string }

@@ -1,0 +1,1 @@
+"""Tenant and membership domain. API currently has a membership verification foundation only."""

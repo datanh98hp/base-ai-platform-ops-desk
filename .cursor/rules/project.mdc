@@ -1,0 +1,9 @@
+---
+description: AI Ops Desk architecture and security guardrails
+alwaysApply: true
+---
+Read AGENTS.md and docs/AI_CODING_AGENT_GUIDE.md before implementation.
+Maintain modular monolith boundaries, deny-by-default authorization, verified tenant context, PostgreSQL RLS, auditability and least privilege.
+Do not enable autonomous agent write actions. Do not let agents call DB, shell, filesystem or unrestricted HTTP directly.
+Any side effect needs a policy decision, risk classification, idempotency and human approval where required.
+Update tests, OpenAPI, migrations and docs together. Never claim a test was run unless it was.
